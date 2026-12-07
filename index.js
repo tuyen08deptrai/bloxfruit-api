@@ -2,31 +2,32 @@ const express = require('express');
 const app = express();
 app.use(express.json());
 
-let lastEvent = {
-  event: "No event yet",
-  server: "N/A",
-  players: 0,
-  updatedAt: new Date().toISOString()
-};
+let events = [];
+const MY_KEY = "gravity-key-moi";
 
-app.post('/api/event', (req, res) => {
-  lastEvent = {
-    ...req.body,
-    updatedAt: new Date().toISOString()
+app.post('/push', (req, res) => {
+  if (req.body.apiKey !== MY_KEY) {
+    return res.json({ ok: false, error: "sai key" });
+  }
+  const e = {
+    boss: req.body.boss,
+    sea: req.body.sea,
+    players: req.body.players,
+    job: req.body.job,
+    time: new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })
   };
-  console.log("New event received:", lastEvent);
-  res.json({ success: true, message: "Event received successfully" });
+  events = events.filter(x => x.boss !== e.boss);
+  events.unshift(e);
+  if (events.length > 50) events = events.slice(0, 50);
+  res.json({ ok: true });
 });
 
-app.get('/api/event', (req, res) => {
-  res.json({
-    success: true,
-    data: lastEvent
-  });
+app.get('/events', (req, res) => {
+  res.json(events);
 });
 
 app.get('/', (req, res) => {
-  res.json({ success: true, message: "Blox Fruits Event API is online" });
-});
-
-app.listen(process.env.PORT || 3000, '0.0.0.0');
+  res.send(`
+  <html>
+  <head><meta charset="utf-8"><title>Gravity Hub - Live Event</title></head>
+  <body style="background:#111;color:white;font-family:sans-serif;padding
