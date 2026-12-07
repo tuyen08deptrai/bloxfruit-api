@@ -7,13 +7,18 @@ function getWorld(placeId){
   if(placeId==7449423635 || placeId==100117331123089) return "World 3";
   return "World ?";
 }
+function clean(){
+  const now = Date.now();
+  events = events.filter(x => now - x.t < 30000);
+}
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') { res.writeHead(200); return res.end(); }
   if (req.url === '/events' && req.method === 'GET') {
+    clean();
     res.writeHead(200, {'Content-Type':'application/json'});
-    return res.end(JSON.stringify(events));
+    return res.end(JSON.stringify(events.map(e => ({boss:e.boss, placeId:e.placeId, players:e.players, job:e.job}))));
   }
   if (req.url === '/push' && req.method === 'POST') {
     let body = '';
@@ -25,11 +30,13 @@ const server = http.createServer((req, res) => {
           res.writeHead(200, {'Content-Type':'application/json'});
           return res.end(JSON.stringify({ok:false}));
         }
+        clean();
         const e = {
           boss: data.boss,
           placeId: data.placeId,
           players: data.players,
-          job: data.job
+          job: data.job,
+          t: Date.now()
         };
         events = events.filter(x => x.boss !== e.boss || x.placeId !== e.placeId);
         events.unshift(e);
