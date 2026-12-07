@@ -1,12 +1,6 @@
 const http = require('http');
 let events = [];
 const MY_KEY = "gravity-key-moi";
-function getWorld(placeId){
-  if(placeId==2753915549 || placeId==85211729168715) return "World 1";
-  if(placeId==4442272183 || placeId==79091703265657) return "World 2";
-  if(placeId==7449423635 || placeId==100117331123089) return "World 3";
-  return "World ?";
-}
 function clean(){
   const now = Date.now();
   events = events.filter(x => now - x.t < 30000);
@@ -18,7 +12,7 @@ const server = http.createServer((req, res) => {
   if (req.url === '/events' && req.method === 'GET') {
     clean();
     res.writeHead(200, {'Content-Type':'application/json'});
-    return res.end(JSON.stringify(events.map(e => ({boss:e.boss, placeId:e.placeId, players:e.players, job:e.job}))));
+    return res.end(JSON.stringify(events.map(e => ({boss:e.boss, sea:e.sea, players:e.players, job:e.job}))));
   }
   if (req.url === '/push' && req.method === 'POST') {
     let body = '';
@@ -33,12 +27,12 @@ const server = http.createServer((req, res) => {
         clean();
         const e = {
           boss: data.boss,
-          placeId: data.placeId,
+          sea: data.sea,
           players: data.players,
           job: data.job,
           t: Date.now()
         };
-        events = events.filter(x => x.boss !== e.boss || x.placeId !== e.placeId);
+        events = events.filter(x => x.boss !== e.boss || x.sea !== e.sea);
         events.unshift(e);
         if (events.length > 50) events = events.slice(0,50);
         res.writeHead(200, {'Content-Type':'application/json'});
@@ -52,22 +46,20 @@ const server = http.createServer((req, res) => {
   }
   res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});
   res.end(`
-  <html><body style="background:#111;color:white;font-family:sans-serif;padding:20px">
-  <h1>GRAVITY HUB - LIVE EVENT</h1>
-  <p>Tu dong cap nhat moi 5 giay</p>
-  <div id="list">Dang tai...</div>
+  <html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+    body{background:#fff;margin:0;padding:12px;font-family:sans-serif;color:#111}
+    .card{border:1px solid #e5e5e5;border-radius:10px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+    .name{font-weight:700;text-transform:capitalize}
+    .meta{font-size:12px;color:#666;margin-top:2px}
+    button{border:1px solid #111;background:#111;color:#fff;border-radius:8px;padding:8px 12px;cursor:pointer}
+  </style></head><body>
+  <div id="list"></div>
   <script>
-    function getWorld(id){
-      if(id==2753915549 || id==85211729168715) return "World 1";
-      if(id==4442272183 || id==79091703265657) return "World 2";
-      if(id==7449423635 || id==100117331123089) return "World 3";
-      return "World ?";
-    }
     async function load(){
       const r = await fetch('/events'); const data = await r.json();
       const el = document.getElementById('list');
-      if(!data.length){ el.innerHTML='Chua co Boss nao'; return; }
-      el.innerHTML = data.map(e => '<p>🔥 <b>'+e.boss+'</b> - '+getWorld(e.placeId)+' - '+e.players+' nguoi - <button onclick="navigator.clipboard.writeText(\\''+e.job+'\\')">Copy JobId</button></p>').join('');
+      if(!data.length){ el.innerHTML=''; return; }
+      el.innerHTML = data.map(e => '<div class="card"><div><div class="name">'+e.boss+'</div><div class="meta">World '+e.sea+' - '+e.players+' nguoi</div></div><button onclick="navigator.clipboard.writeText(\\''+e.job+'\\')">Copy Job</button></div>').join('');
     }
     load(); setInterval(load, 5000);
   </script></body></html>`);
