@@ -1,6 +1,6 @@
 const http = require('http');
 let events = [];
-const MY_KEY = "gravity-key-moi";
+const MY_KEY = "gravity-bloxfruit"
 function clean(){
   const now = Date.now();
   events = events.filter(x => now - x.t < 30000);
@@ -32,7 +32,14 @@ const server = http.createServer((req, res) => {
           job: data.job,
           t: Date.now()
         };
-        events = events.filter(x => x.boss !== e.boss || x.sea !== e.sea);
+        // Boss trung thi van cho, chi chan Job trung cho cung 1 Boss
+        const old = events.find(x => x.job === e.job && x.boss === e.boss);
+        if (old) {
+          old.t = Date.now();
+          old.players = e.players;
+          res.writeHead(200, {'Content-Type':'application/json'});
+          return res.end(JSON.stringify({ok:true, dup:true}));
+        }
         events.unshift(e);
         if (events.length > 50) events = events.slice(0,50);
         res.writeHead(200, {'Content-Type':'application/json'});
