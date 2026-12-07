@@ -1,6 +1,12 @@
 const http = require('http');
 let events = [];
 const MY_KEY = "gravity-key-moi";
+function getWorld(placeId){
+  if(placeId==2753915549 || placeId==85211729168715) return "World 1";
+  if(placeId==4442272183 || placeId==79091703265657) return "World 2";
+  if(placeId==7449423635 || placeId==100117331123089) return "World 3";
+  return "World ?";
+}
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -21,12 +27,11 @@ const server = http.createServer((req, res) => {
         }
         const e = {
           boss: data.boss,
-          sea: data.sea,
+          placeId: data.placeId,
           players: data.players,
-          job: data.job,
-          time: new Date().toLocaleString("vi-VN", {timeZone:"Asia/Ho_Chi_Minh"})
+          job: data.job
         };
-        events = events.filter(x => x.boss !== e.boss);
+        events = events.filter(x => x.boss !== e.boss || x.placeId !== e.placeId);
         events.unshift(e);
         if (events.length > 50) events = events.slice(0,50);
         res.writeHead(200, {'Content-Type':'application/json'});
@@ -45,11 +50,17 @@ const server = http.createServer((req, res) => {
   <p>Tu dong cap nhat moi 5 giay</p>
   <div id="list">Dang tai...</div>
   <script>
+    function getWorld(id){
+      if(id==2753915549 || id==85211729168715) return "World 1";
+      if(id==4442272183 || id==79091703265657) return "World 2";
+      if(id==7449423635 || id==100117331123089) return "World 3";
+      return "World ?";
+    }
     async function load(){
       const r = await fetch('/events'); const data = await r.json();
       const el = document.getElementById('list');
       if(!data.length){ el.innerHTML='Chua co Boss nao'; return; }
-      el.innerHTML = data.map(e => '<p>🔥 <b>'+e.boss+'</b> - Sea '+e.sea+' - '+e.players+' nguoi - '+e.time+'</p>').join('');
+      el.innerHTML = data.map(e => '<p>🔥 <b>'+e.boss+'</b> - '+getWorld(e.placeId)+' - '+e.players+' nguoi - <button onclick="navigator.clipboard.writeText(\\''+e.job+'\\')">Copy JobId</button></p>').join('');
     }
     load(); setInterval(load, 5000);
   </script></body></html>`);
