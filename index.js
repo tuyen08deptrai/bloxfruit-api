@@ -1,18 +1,23 @@
 const http = require('http');
 let events = [];
-const MY_KEY = "gravity-bloxfruit"
+const MY_KEY = "gravity-bloxfruit";
 function clean(){
   const now = Date.now();
-  events = events.filter(x => now - x.t < 30000);
+  events = events.filter(x => now - x.t < 120000);
 }
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') { res.writeHead(200); return res.end(); }
-  if (req.url === '/events' && req.method === 'GET') {
+  if (req.url.startsWith('/events') && req.method === 'GET') {
     clean();
+    const url = new URL(req.url, 'http://localhost');
+    const bossFilter = (url.searchParams.get('boss') || '').toLowerCase();
+    let list = events;
+    if (bossFilter) list = list.filter(e => e.boss.toLowerCase() === bossFilter);
+    list = [...list].sort((a,b) => b.t - a.t);
     res.writeHead(200, {'Content-Type':'application/json'});
-    return res.end(JSON.stringify(events.map(e => ({boss:e.boss, sea:e.sea, players:e.players, job:e.job}))));
+    return res.end(JSON.stringify(list.map(e => ({boss:e.boss, sea:e.sea, players:e.players, job:e.job}))));
   }
   if (req.url === '/push' && req.method === 'POST') {
     let body = '';
@@ -25,23 +30,15 @@ const server = http.createServer((req, res) => {
           return res.end(JSON.stringify({ok:false}));
         }
         clean();
-        const e = {
-          boss: data.boss,
-          sea: data.sea,
-          players: data.players,
-          job: data.job,
-          t: Date.now()
-        };
-        // Boss trung thi van cho, chi chan Job trung cho cung 1 Boss
+        const e = { boss: data.boss, sea: data.sea, players: data.players, job: data.job, t: Date.now() };
         const old = events.find(x => x.job === e.job && x.boss === e.boss);
         if (old) {
-          old.t = Date.now();
-          old.players = e.players;
+          old.t = Date.now(); old.players = e.players;
           res.writeHead(200, {'Content-Type':'application/json'});
           return res.end(JSON.stringify({ok:true, dup:true}));
         }
         events.unshift(e);
-        if (events.length > 50) events = events.slice(0,50);
+        if (events.length > 1000) events = events.slice(0,1000);
         res.writeHead(200, {'Content-Type':'application/json'});
         return res.end(JSON.stringify({ok:true}));
       } catch(err) {
@@ -66,7 +63,7 @@ const server = http.createServer((req, res) => {
       const r = await fetch('/events'); const data = await r.json();
       const el = document.getElementById('list');
       if(!data.length){ el.innerHTML=''; return; }
-      el.innerHTML = data.map(e => '<div class="card"><div><div class="name">'+e.boss+'</div><div class="meta">World '+e.sea+' - '+e.players+' nguoi</div></div><button onclick="navigator.clipboard.writeText(\\''+e.job+'\\')">Copy Job</button></div>').join('');
+      el.innerHTML = data.slice(0,50).map(e => '<div class="card"><div><div class="name">'+e.boss+'</div><div class="meta">World '+e.sea+' - '+e.players+' nguoi</div></div><button onclick="navigator.clipboard.writeText(\\''+e.job+'\\')">Copy Job</button></div>').join('');
     }
     load(); setInterval(load, 5000);
   </script></body></html>`);
