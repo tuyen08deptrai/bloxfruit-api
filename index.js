@@ -104,7 +104,7 @@ const server = http.createServer((req, res) => {
     if (nameFilter && list.length === 0) {
       return res.end(`{"Status","Server":"0","Owner":"TBoy_Roblox"}`);
     }
-    let out = `{"Status","Server":"${events.length > 0 ? "1" : "0"}","Owner":"TBoy_Roblox"}\n`;
+    let out = `{"Status","Server":"${events.length}","Owner":"TBoy_Roblox"}\n`;
     for (let e of list) {
       out += `{"Name":"${e.boss}","Players":"${formatPlayers(e.players)}","JobID":"${e.job}"}\n`;
     }
