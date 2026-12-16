@@ -3,7 +3,7 @@ let events = [];
 const MY_KEY = "gravity-bloxfruit";
 function clean() {
   const now = Date.now();
-  events = events.filter(x => now - x.t < 120000);
+  events = events.filter(x => now - x.t < 15000);
 }
 function formatPlayers(p) {
   if (p === undefined || p === null) return "0/12";
@@ -30,7 +30,7 @@ function normalizeBoss(boss) {
     "cakeprince": "cakeprince",
     "pirateraid": "pirateraid",
     "nearcake": "nearcake",
-    "tyrantoftheSkies": "tyrant",
+    "tyrantoftheskies": "tyrant",
     "soulreaper": "soulreaper",
     "elitehunter": "elitehunter",
     "diablo": "diablo",
@@ -70,6 +70,11 @@ const server = http.createServer((req, res) => {
           return res.end(JSON.stringify({ ok: false }));
         }
         clean();
+        const exists = events.find(x => x.job === data.job);
+        if (exists) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ ok: false, dup: true }));
+        }
         const e = {
           boss: normalizeBoss(data.boss),
           sea: data.sea,
@@ -77,12 +82,6 @@ const server = http.createServer((req, res) => {
           job: data.job,
           t: Date.now()
         };
-        const old = events.find(x => x.job === e.job && x.boss === e.boss);
-        if (old) {
-          old.t = Date.now(); old.players = e.players;
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          return res.end(JSON.stringify({ ok: true, dup: true }));
-        }
         events.unshift(e);
         if (events.length > 1000) events = events.slice(0, 1000);
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -104,7 +103,7 @@ const server = http.createServer((req, res) => {
     if (nameFilter && list.length === 0) {
       return res.end(`{"Status","Server":"0","Owner":"TBoy_Roblox"}`);
     }
-    let out = `{"Status","Server":"${events.length}","Owner":"TBoy_Roblox"}\n`;
+    let out = `{"Status","Server":"${list.length}","Owner":"TBoy_Roblox"}\n`;
     for (let e of list) {
       out += `{"Name":"${e.boss}","Players":"${formatPlayers(e.players)}","JobID":"${e.job}"}\n`;
     }
