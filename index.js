@@ -45,6 +45,13 @@ function normalizeBoss(boss) {
   };
   return map[n] || n;
 }
+function matchBoss(boss, filter) {
+  if (!filter) return true;
+  if (filter === "elite" || filter === "elitehunter") {
+    return boss === "diablo" || boss === "deandre" || boss === "urban" || boss === "elitehunter";
+  }
+  return boss === filter;
+}
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -52,9 +59,9 @@ const server = http.createServer((req, res) => {
   if (req.url.startsWith('/events') && req.method === 'GET') {
     clean();
     const url = new URL(req.url, 'http://localhost');
-    const bossFilter = (url.searchParams.get('boss') || url.searchParams.get('name') || '').toLowerCase();
+    const bossFilter = (url.searchParams.get('boss') || url.searchParams.get('name') || '').toLowerCase().replace(/[\s_]+/g, "");
     let list = events;
-    if (bossFilter) list = list.filter(e => e.boss.toLowerCase() === bossFilter);
+    if (bossFilter) list = list.filter(e => matchBoss(e.boss, bossFilter));
     list = [...list].sort((a, b) => b.t - a.t);
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(list.map(e => ({ boss: e.boss, sea: e.sea, players: formatPlayers(e.players), job: e.job }))));
@@ -96,9 +103,13 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET') {
     clean();
     const url = new URL(req.url, 'http://localhost');
-    const nameFilter = (url.searchParams.get('name') || url.searchParams.get('boss') || '').toLowerCase().replace(/[\s_]+/g, "");
+    let nameFilter = (url.searchParams.get('name') || url.searchParams.get('boss') || '').toLowerCase().replace(/[\s_]+/g, "");
+    if (!nameFilter) {
+      const path = url.pathname.replace(/^\/+/, '').toLowerCase().replace(/[\s_]+/g, "");
+      if (path) nameFilter = path;
+    }
     let list = [...events].sort((a, b) => b.t - a.t);
-    if (nameFilter) list = list.filter(e => e.boss.toLowerCase() === nameFilter);
+    if (nameFilter) list = list.filter(e => matchBoss(e.boss, nameFilter));
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
     if (nameFilter && list.length === 0) {
       return res.end(`{"Status","Server":"0","Owner":"TBoy_Roblox"}`);
